@@ -50,7 +50,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
   <meta name="color-scheme" content="light dark">
-  <link rel="stylesheet" href="/css/main.css?v=20261203a">
+  <link rel="stylesheet" href="/css/main.css?v=20261203b">
   <link rel="stylesheet" href="/css/runtime.css" id="runtime-stylesheet">
 
   <script src="/app/theme-color.js"></script>
@@ -73,7 +73,7 @@
   <script defer src="/app/networkmap-hover.js"></script>
   <script defer src="/app/metrics.js"></script>
   <script defer src="/app/disk-groups.js"></script>
-  <script defer src="/app/app.js?v=20261203a"></script>
+  <script defer src="/app/app.js?v=20261203b"></script>
   <script defer src="/app/pwa-register.js?v=20261123g"></script>
   <script defer src="/app/pwa-install.js?v=20261123g"></script>
   <script defer src="/app/heatmap-hover.js"></script>
@@ -118,10 +118,10 @@
         <a class="badge" href="https://trinity-net.com/" target="_blank" rel="noopener noreferrer" title="Open TRINITY Edge Networks website">TRINITY Edge Networks</a>
         <a class="badge" href="https://docs.trinity-net.com/unyport" target="_blank" rel="noopener noreferrer" title="Open UnyPort documentation">Docs</a>
       </div>
-      <a class="login-version" :class="{ 'is-outdated': sysUnyportUpdateLevel === 'outdated' }" :hidden="!(sysUnyportVersion)" href="https://github.com/tony-bonnin/unyport/releases" target="_blank" rel="noopener noreferrer" :title="sysUnyportUpdateLevel === 'outdated' ? 'UnyPort update available: v' + sysUnyportLatestVersion : 'Open UnyPort releases'">
+      <button type="button" class="login-version" :class="{ 'is-outdated': sysUnyportUpdateLevel === 'outdated' }" :hidden="!(sysUnyportVersion)" :title="sysUnyportUpdateLevel === 'outdated' ? 'UnyPort update available: v' + sysUnyportLatestVersion : 'UnyPort version details'" @click="openVersionModal()">
         <i class="fa-brands fa-github"></i> <span>UnyPort</span>
         <strong x-text="'v' + sysUnyportVersion"></strong>
-      </a>
+      </button>
     </div>
 
     <div class="login-right">
@@ -297,10 +297,10 @@
           <span>Sign out</span>
         </a>
 
-        <a class="sidebar-version" :class="{ 'is-outdated': sysUnyportUpdateLevel === 'outdated' }" :hidden="!(sysUnyportVersion)" href="https://github.com/tony-bonnin/unyport/releases" target="_blank" rel="noopener noreferrer" :title="sysUnyportUpdateLevel === 'outdated' ? 'UnyPort update available: v' + sysUnyportLatestVersion : 'Open UnyPort releases'">
+        <button type="button" class="sidebar-version" :class="{ 'is-outdated': sysUnyportUpdateLevel === 'outdated' }" :hidden="!(sysUnyportVersion)" :title="sysUnyportUpdateLevel === 'outdated' ? 'UnyPort update available: v' + sysUnyportLatestVersion : 'UnyPort version details'" @click="openVersionModal()">
           <span class="sidebar-version-label">UnyPort</span>
           <strong class="sidebar-version-value" x-text="'v' + sysUnyportVersion"></strong>
-        </a>
+        </button>
 
       </div>
 
@@ -1445,6 +1445,53 @@
     </section>
 
   </div><!-- /app-shell -->
+
+  <!-- ===================================================== -->
+  <!-- MODAL: VERSION                                         -->
+  <!-- ===================================================== -->
+  <div class="modal-overlay" :hidden="!(versionModalOpen)" @click.self="closeVersionModal()">
+    <div class="modal modal-version" role="dialog" aria-modal="true" aria-labelledby="version-modal-title">
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <i class="fa-brands fa-github modal-header-icon"></i>
+          <div>
+            <h2 id="version-modal-title">UnyPort</h2>
+            <span class="modal-email">Application version and updates</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close" title="Close version details" :disabled="systemUpdateBusy" @click="closeVersionModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body version-modal-body">
+        <div class="version-detail-row">
+          <span>Installed version</span>
+          <strong x-text="sysUnyportVersion ? 'v' + sysUnyportVersion : 'Unavailable'"></strong>
+        </div>
+        <div class="version-detail-row">
+          <span>Latest release</span>
+          <strong x-text="sysUnyportLatestVersion ? 'v' + sysUnyportLatestVersion : 'Unavailable'"></strong>
+        </div>
+        <p class="form-hint version-update-state" :hidden="!(sysUnyportUpdateLevel !== 'outdated')">
+          This installation is up to date.
+        </p>
+        <p class="form-hint version-update-state is-warning" :hidden="!(sysUnyportUpdateLevel === 'outdated' && (!isAdmin || !systemUpdateEnabled))">
+          An update is available. Open GitHub to review the release and installation instructions.
+        </p>
+        <p class="form-success" :hidden="!(systemUpdateMessage)" x-text="systemUpdateMessage"></p>
+        <p class="form-error" :hidden="!(systemUpdateError)" x-text="systemUpdateError"></p>
+        <div class="modal-actions version-modal-actions">
+          <a class="btn-ghost" href="https://github.com/tony-bonnin/unyport/releases" target="_blank" rel="noopener noreferrer" title="Open UnyPort releases on GitHub">
+            <i class="fa-brands fa-github"></i> GitHub releases
+          </a>
+          <button type="button" class="btn-primary" :hidden="!(isAdmin && systemUpdateEnabled && sysUnyportUpdateLevel === 'outdated')" :disabled="systemUpdateBusy" @click="startSystemUpdate()">
+            <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': systemUpdateBusy }"></i>
+            <span x-text="systemUpdateBusy ? 'Updating…' : 'Update now'"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================================================== -->
   <!-- MODAL: PROFILE                                         -->

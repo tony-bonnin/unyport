@@ -230,6 +230,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   font-family: monospace;
   cursor: pointer;
   opacity: 0.55;
+  border: 0;
+  background: transparent;
+  width: fit-content;
 }
 
 .login-version:hover span,

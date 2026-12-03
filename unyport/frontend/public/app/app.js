@@ -173,6 +173,11 @@ document.addEventListener('alpine:init', () => {
     sysUnyportVersion: '',
     sysUnyportLatestVersion: '',
     sysUnyportUpdateLevel: 'ok',
+    versionModalOpen: false,
+    systemUpdateEnabled: false,
+    systemUpdateBusy: false,
+    systemUpdateMessage: '',
+    systemUpdateError: '',
     sysKernel: '|',
     sysDate: '|',
     sysCpuModel: '|',
@@ -864,6 +869,43 @@ document.addEventListener('alpine:init', () => {
         if (meta?.latest) this.sysUnyportLatestVersion = meta.latest;
         this.sysUnyportUpdateLevel = meta?.up_to_date === false ? 'outdated' : 'ok';
       } catch { /* no-op */ }
+    },
+
+    async openVersionModal() {
+      this.versionModalOpen = true;
+      this.systemUpdateMessage = '';
+      this.systemUpdateError = '';
+      this.systemUpdateEnabled = false;
+      this.systemUpdateBusy = false;
+      if (this.page !== 'app' || !this.isAdmin) return;
+      try {
+        const status = await apiFetch('/api/system/update?_=' + Date.now());
+        this.systemUpdateEnabled = status?.enabled === true;
+        this.systemUpdateBusy = status?.busy === true;
+      } catch {
+        this.systemUpdateEnabled = false;
+      }
+    },
+
+    closeVersionModal() {
+      if (this.systemUpdateBusy) return;
+      this.versionModalOpen = false;
+    },
+
+    async startSystemUpdate() {
+      if (!this.isAdmin || !this.systemUpdateEnabled || this.sysUnyportUpdateLevel !== 'outdated') return;
+      const target = this.sysUnyportLatestVersion ? ` v${this.sysUnyportLatestVersion}` : '';
+      if (!window.confirm(`Install UnyPort${target} now? The service may restart.`)) return;
+      this.systemUpdateBusy = true;
+      this.systemUpdateError = '';
+      this.systemUpdateMessage = '';
+      try {
+        const result = await apiFetch('/api/system/update', { method: 'POST' });
+        this.systemUpdateMessage = `Update to v${result.target_version} started. UnyPort may reconnect automatically.`;
+      } catch (error) {
+        this.systemUpdateBusy = false;
+        this.systemUpdateError = error?.message || 'Unable to start the update.';
+      }
     },
 
     async _loadOAuthProviders() {

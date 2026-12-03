@@ -1,4 +1,4 @@
-const CACHE_NAME = "unyport-shell-v25";
+const CACHE_NAME = "unyport-shell-v26";
 const OFFLINE_URL = "/offline.html";
 const CACHEABLE_PREFIXES = [
   "/app/",

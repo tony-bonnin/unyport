@@ -479,6 +479,47 @@ canvas.chart-load-enter{animation:chart-load-enter .9s cubic-bezier(.22,1,.36,1)
   width: min(680px, calc(100vw - 32px));
 }
 
+.modal-version {
+  width: min(460px, calc(100vw - 32px));
+  min-height: 0;
+}
+
+.version-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.version-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.version-detail-row strong {
+  color: var(--text);
+  font-family: monospace;
+}
+
+.version-update-state {
+  margin: 0;
+}
+
+.version-update-state.is-warning {
+  color: var(--warn);
+}
+
+.version-modal-actions {
+  margin-top: 4px;
+}
+
 .modal-header {
   display: flex;
   align-items: center;

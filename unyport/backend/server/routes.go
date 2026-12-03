@@ -9,9 +9,11 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"unyport/auth"
@@ -25,6 +27,92 @@ var publicVersionCache struct {
 	sync.Mutex
 	checked time.Time
 	latest  string
+}
+
+var systemUpdateState struct {
+	sync.Mutex
+	busy bool
+}
+
+func trustedUpdateHelper() (string, bool) {
+	path := strings.TrimSpace(os.Getenv("UNYPORT_UPDATE_HELPER"))
+	if path == "" || !filepath.IsAbs(path) {
+		return "", false
+	}
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 || info.Mode().Perm()&0022 != 0 {
+		return "", false
+	}
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || stat.Uid != 0 {
+		return "", false
+	}
+	return path, true
+}
+
+func systemUpdateHandler(logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		helper, enabled := trustedUpdateHelper()
+		systemUpdateState.Lock()
+		busy := systemUpdateState.busy
+		systemUpdateState.Unlock()
+
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		if r.Method == http.MethodGet {
+			_ = json.NewEncoder(w).Encode(map[string]any{"enabled": enabled, "busy": busy})
+			return
+		}
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		latest := latestUnyPortRelease()
+		if latest == "" || compareDotVersions(strings.TrimPrefix(config.Version, "v"), strings.TrimPrefix(latest, "v")) >= 0 {
+			http.Error(w, `{"error":"UnyPort is already up to date"}`, http.StatusConflict)
+			return
+		}
+		if !enabled {
+			http.Error(w, `{"error":"Automatic system update is not configured"}`, http.StatusServiceUnavailable)
+			return
+		}
+
+		systemUpdateState.Lock()
+		if systemUpdateState.busy {
+			systemUpdateState.Unlock()
+			http.Error(w, `{"error":"An update is already running"}`, http.StatusConflict)
+			return
+		}
+		systemUpdateState.busy = true
+		systemUpdateState.Unlock()
+
+		cmd := exec.Command(helper, latest)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Start(); err != nil {
+			systemUpdateState.Lock()
+			systemUpdateState.busy = false
+			systemUpdateState.Unlock()
+			logger.Error("system update failed to start", "error", err)
+			http.Error(w, `{"error":"Unable to start the system update"}`, http.StatusInternalServerError)
+			return
+		}
+		logger.Info("system update started", "target_version", latest, "pid", cmd.Process.Pid)
+		go func() {
+			err := cmd.Wait()
+			systemUpdateState.Lock()
+			systemUpdateState.busy = false
+			systemUpdateState.Unlock()
+			if err != nil {
+				logger.Error("system update failed", "target_version", latest, "error", err)
+				return
+			}
+			logger.Info("system update completed", "target_version", latest)
+		}()
+
+		w.WriteHeader(http.StatusAccepted)
+		_ = json.NewEncoder(w).Encode(map[string]any{"started": true, "target_version": latest})
+	}
 }
 
 // mimeTypes | table explicite pour les environnements sans /etc/mime.types
@@ -269,6 +357,7 @@ func setupRoutes(
 	// ---- API admin users (admin uniquement) ----
 	mux.Handle("/api/admin/users", adminMW(http.HandlerFunc(authHandler.AdminUsers)))
 	mux.Handle("/api/admin/users/", adminMW(http.HandlerFunc(authHandler.AdminUserByEmail)))
+	mux.Handle("/api/system/update", adminMW(systemUpdateHandler(logger)))
 
 	return mux
 }
