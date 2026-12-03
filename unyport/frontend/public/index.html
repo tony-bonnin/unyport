@@ -73,7 +73,7 @@
   <script defer src="/app/networkmap-hover.js"></script>
   <script defer src="/app/metrics.js"></script>
   <script defer src="/app/disk-groups.js"></script>
-  <script defer src="/app/app.js?v=20261123g"></script>
+  <script defer src="/app/app.js?v=20261203a"></script>
   <script defer src="/app/pwa-register.js?v=20261123g"></script>
   <script defer src="/app/pwa-install.js?v=20261123g"></script>
   <script defer src="/app/heatmap-hover.js"></script>
@@ -135,7 +135,7 @@
         <form id="loginForm" @submit.prevent="doLogin()">
           <div class="field">
             <label>Email address</label>
-            <input type="email" x-model="email" placeholder="demo@unyport.app" autocomplete="email">
+            <input type="email" x-model="email" :placeholder="loginIdentifierPlaceholder" autocomplete="email">
           </div>
 
           <div class="field">

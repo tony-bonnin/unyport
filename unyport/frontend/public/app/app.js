@@ -48,6 +48,11 @@ function _unyportExpertOnly() {
   return true;
 }
 
+function _loginIdentifierPlaceholder() {
+  const language = String(navigator.language || document.documentElement.lang || 'en').toLowerCase();
+  return language.startsWith('fr') ? 'Identifiants' : 'Credentials';
+}
+
 // app.js | TRINITY · point d'entrée Alpine.js (CSP build)
 document.addEventListener('alpine:init', () => {
   Alpine.data('unyport', () => ({
@@ -67,6 +72,7 @@ document.addEventListener('alpine:init', () => {
     _searchKeyHandler: null,
 
     email: '',
+    loginIdentifierPlaceholder: _loginIdentifierPlaceholder(),
     password: '',
     loginPasswordVisible: false,
     loginLoading: false,
