@@ -50,7 +50,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
   <meta name="color-scheme" content="light dark">
-  <link rel="stylesheet" href="/css/main.css?v=20261111a">
+  <link rel="stylesheet" href="/css/main.css?v=20261203a">
   <link rel="stylesheet" href="/css/runtime.css" id="runtime-stylesheet">
 
   <script src="/app/theme-color.js"></script>
@@ -118,6 +118,10 @@
         <a class="badge" href="https://trinity-net.com/" target="_blank" rel="noopener noreferrer" title="Open TRINITY Edge Networks website">TRINITY Edge Networks</a>
         <a class="badge" href="https://docs.trinity-net.com/unyport" target="_blank" rel="noopener noreferrer" title="Open UnyPort documentation">Docs</a>
       </div>
+      <a class="login-version" :class="{ 'is-outdated': sysUnyportUpdateLevel === 'outdated' }" :hidden="!(sysUnyportVersion)" href="https://github.com/tony-bonnin/unyport/releases" target="_blank" rel="noopener noreferrer" :title="sysUnyportUpdateLevel === 'outdated' ? 'UnyPort update available: v' + sysUnyportLatestVersion : 'Open UnyPort releases'">
+        <i class="fa-brands fa-github"></i> <span>UnyPort</span>
+        <strong x-text="'v' + sysUnyportVersion"></strong>
+      </a>
     </div>
 
     <div class="login-right">

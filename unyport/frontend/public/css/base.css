@@ -219,6 +219,47 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   position: relative;
 }
 
+.login-version {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.33rem;
+  padding: 1rem 0 0;
+  color: rgba(255, 255, 255, .82);
+  flex-direction: row;
+  font-family: monospace;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.login-version:hover span,
+.login-version:hover strong {
+  text-decoration: underline;
+}
+
+.login-version i {
+  opacity: 0.33;
+}
+
+.login-version span,
+.login-version strong {
+  font-size: 0.66rem;
+  color: inherit;
+}
+
+.login-version strong {
+  font-weight: bold;
+  letter-spacing: 0;
+}
+
+.login-version.is-outdated,
+.login-version.is-outdated span,
+.login-version.is-outdated strong,
+.login-version.is-outdated i {
+  color: var(--err);
+  opacity: 1;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
