@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,11 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println(config.Version)
+		return
+	}
+
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 
 	cfg, err := config.LoadConfig("settings/config.yaml")

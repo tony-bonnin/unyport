@@ -208,6 +208,51 @@ release_body() {
   printf 'Commit: %s\n' "$(git -C "$ROOT_DIR" rev-parse --short HEAD)"
 }
 
+upload_github_release_asset() {
+  token=$1
+  release_id=$2
+  release_json=$3
+  source_file=$4
+  asset_name=$5
+
+  [ -f "$source_file" ] || { log "asset absent: $source_file"; return 1; }
+  existing_id=$(jq -r --arg name "$asset_name" '.assets[]? | select(.name == $name) | .id' "$release_json" | head -n 1)
+  if [ -n "$existing_id" ]; then
+    curl -fsS -X DELETE \
+      -H "Authorization: Bearer $token" \
+      -H "Accept: application/vnd.github+json" \
+      -H "X-GitHub-Api-Version: 2022-11-28" \
+      "https://api.github.com/repos/$GITHUB_REPO/releases/assets/$existing_id" >/dev/null
+  fi
+
+  curl -fsS -X POST \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/octet-stream" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    --data-binary "@$source_file" \
+    "https://uploads.github.com/repos/$GITHUB_REPO/releases/$release_id/assets?name=$asset_name" >/dev/null
+  log "asset $asset_name publie"
+}
+
+publish_github_binary_assets() {
+  token=$1
+  release_id=$2
+  release_json=$3
+  binary="$ROOT_DIR/dist/unyport"
+  checksum="${TMPDIR:-/tmp}/unyport-linux-amd64.sha256.$$"
+
+  [ -x "$binary" ] || { log "binaire de release absent: $binary"; return 1; }
+  binary_version=$("$binary" --version 2>/dev/null || true)
+  [ "$binary_version" = "$(release_version)" ] || { log "le binaire ne correspond pas a la version $(release_version)"; return 1; }
+  binary_sha=$(sha256sum "$binary" | awk '{print $1}')
+  printf '%s  %s\n' "$binary_sha" "unyport-linux-amd64" > "$checksum"
+
+  upload_github_release_asset "$token" "$release_id" "$release_json" "$binary" "unyport-linux-amd64"
+  upload_github_release_asset "$token" "$release_id" "$release_json" "$checksum" "unyport-linux-amd64.sha256"
+  rm -f "$checksum"
+}
+
 publish_github_release() {
   [ "$UNYPORT_GIT_AUTO_RELEASE" = "1" ] || { log "publication release desactivee"; return 0; }
   [ "$UNYPORT_GIT_SYNC_PUSH" = "1" ] || { log "push desactive: publication release ignoree"; return 0; }
@@ -251,9 +296,17 @@ publish_github_release() {
       -H "Accept: application/vnd.github+json" \
       -H "X-GitHub-Api-Version: 2022-11-28" \
       "$api" \
-      -d "$payload" >/dev/null
+      -d "$payload" > "$tmp"
+    release_id=$(jq -r '.id' "$tmp")
     log "release $tag publiee"
   fi
+
+  curl -fsS \
+    -H "Authorization: Bearer $token" \
+    -H "Accept: application/vnd.github+json" \
+    -H "X-GitHub-Api-Version: 2022-11-28" \
+    "$api/$release_id" > "$tmp"
+  publish_github_binary_assets "$token" "$release_id" "$tmp"
 
   rm -f "$tmp"
 }
