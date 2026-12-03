@@ -156,6 +156,10 @@
   color: var(--side-text-dim);
   flex-direction: row;
   font-family: monospace;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .sidebar-version:hover {
